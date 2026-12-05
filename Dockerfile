@@ -23,10 +23,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src \
     PATH=/app/.venv/bin:$PATH
 
-# zlib1g 1.3.1-1+deb13u1 fixes CVE-2026-76844 and CVE-2026-85091. The pinned base
-# image predates it; remove this layer once the digest above ships the fix.
+# zlib1g 1.3.1-1+deb13u1 fixes CVE-2026-76844 and CVE-2026-85091; libzstd1
+# 1.5.7+dfsg-1+deb13u1 fixes CVE-2026-124851. The pinned base image predates
+# them; remove this layer once the digest above ships the fixes.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends --only-upgrade zlib1g && \
+    apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 && \
     rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir --upgrade pip==26.3 && \
