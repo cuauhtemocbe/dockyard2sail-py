@@ -13,8 +13,12 @@ RUN pip install --no-cache-dir --upgrade pip==26.3 && \
 WORKDIR /app
 
 COPY pyproject.toml poetry.lock* ./
+# pip is not needed at runtime. Its vendored pkg_resources (setuptools 70.3.0,
+# listed in pip/_vendor/bom.cdx.json) trips CVE-2025-47273 in Trivy and no pip
+# release ships a fixed one (26.3.1 still lists 70.3.0), so drop pip from the
+# venv that gets copied into the final image.
 RUN poetry install --no-interaction --no-ansi --only main --no-root && \
-    /app/.venv/bin/pip install --no-cache-dir --upgrade pip==26.3
+    /app/.venv/bin/python -m pip uninstall -y pip
 
 FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
@@ -25,13 +29,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # zlib1g 1.3.1-1+deb13u1 fixes CVE-2026-76844 and CVE-2026-85091; libzstd1
 # 1.5.7+dfsg-1+deb13u1 fixes CVE-2026-124851; openssl 3.5.10-1~deb13u1 fixes
-# CVE-2026-107494 and CVE-2026-124709. The pinned base image predates
-# them; remove this layer once the digest above ships the fixes.
+# CVE-2026-107494 and CVE-2026-124709; libc6/libc-bin 2.41-12+deb13u6 fix
+# CVE-2026-136270. The pinned base image predates them; remove this layer once
+# the digest above ships the fixes.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy && \
+    apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc6 libc-bin && \
     rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir --upgrade pip==26.3 && \
+# Same reason as the builder stage: drop the base image's pip (and its
+# vendored setuptools 70.3.0) instead of upgrading it.
+RUN python -m pip uninstall -y pip && \
     addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
 WORKDIR /app
