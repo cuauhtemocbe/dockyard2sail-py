@@ -13,8 +13,12 @@ RUN pip install --no-cache-dir --upgrade pip==26.3 && \
 WORKDIR /app
 
 COPY pyproject.toml poetry.lock* ./
+# pip is not needed at runtime. Its vendored pkg_resources (setuptools 70.3.0,
+# listed in pip/_vendor/bom.cdx.json) trips CVE-2025-47273 in Trivy and no pip
+# release ships a fixed one (26.3.1 still lists 70.3.0), so drop pip from the
+# venv that gets copied into the final image.
 RUN poetry install --no-interaction --no-ansi --only main --no-root && \
-    /app/.venv/bin/pip install --no-cache-dir --upgrade pip==26.3
+    /app/.venv/bin/python -m pip uninstall -y pip
 
 FROM python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
 
@@ -32,7 +36,9 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc6 libc-bin && \
     rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir --upgrade pip==26.3 && \
+# Same reason as the builder stage: drop the base image's pip (and its
+# vendored setuptools 70.3.0) instead of upgrading it.
+RUN python -m pip uninstall -y pip && \
     addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
 WORKDIR /app
