@@ -30,10 +30,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # zlib1g 1.3.1-1+deb13u1 fixes CVE-2026-76844 and CVE-2026-85091; libzstd1
 # 1.5.7+dfsg-1+deb13u1 fixes CVE-2026-124851; openssl 3.5.10-1~deb13u1 fixes
 # CVE-2026-107494 and CVE-2026-124709; libc6/libc-bin 2.41-12+deb13u6 fix
-# CVE-2026-136270. The pinned base image predates them; remove this layer once
+# CVE-2026-136270; login.defs/passwd (shadow-utils) 1:4.17.5-0+deb13u1 fix
+# CVE-2026-150246. The pinned base image predates them; remove this layer once
 # the digest above ships the fixes.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc6 libc-bin && \
+    apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc6 libc-bin login.defs passwd && \
     rm -rf /var/lib/apt/lists/*
 
 # Same reason as the builder stage: drop the base image's pip (and its
